@@ -1,43 +1,41 @@
-# Frontend Architecture
+# System Architecture
 
-## Tech Stack
-- **React** + **TypeScript** (`strict: true`)
-- **Vite** (dev server & bundler)
-- **Tailwind CSS v4** (`@tailwindcss/vite`)
-- **React Router** (`BrowserRouter`, 5 routes)
-- **Lucide React** (icons)
+## Frontend (Phase 1 — `frontend/`)
+- **Stack:** React + TypeScript (`strict: true`) + Vite + Tailwind CSS v4 + React Router + Lucide React
+- **Routes:** `/` (`LandingPage`), `/student` (`StudentDashboard`), `/researcher/login`, `/researcher/register`, `/researcher/dashboard`
+- **API Facade:** `src/services/api.ts` switches between `src/services/mockAdapter.ts` and `src/services/apiClient.ts` via `VITE_USE_MOCK_API`. All URLs live in `src/config/apiConfig.ts`.
+- **Visual System:** White background, dark slate text, Blue (`#2563eb`) for Student Mode, Purple (`#7c3aed`) for Researcher Mode, Amber badges for mock state.
 
-## Routing Map
-| Route | Page | Access |
-| :--- | :--- | :--- |
-| `/` | `LandingPage` | Public — mode selection |
-| `/student` | `StudentDashboard` | Direct access (no login) |
-| `/researcher/login` | `ResearcherLoginPage` | Mock login form |
-| `/researcher/register` | `ResearcherRegisterPage` | Mock registration form with validation |
-| `/researcher/dashboard` | `ResearcherDashboard` | Researcher workspace |
+## Backend (Phase 2 — `backend/`)
+- **Stack:** FastAPI + Pydantic v2 + SQLAlchemy 2.0 + Alembic + PostgreSQL (`psycopg[binary]`) + `bcrypt` + `PyJWT`
+- **Layers:**
+  - `app/main.py` — FastAPI app, CORS, safe exception handler, `/health`, Swagger (`/docs`, `/openapi.json`)
+  - `app/core/` — Environment settings (`config.py`) and bcrypt/JWT utilities (`security.py`)
+  - `app/db/` — Declarative base (`base.py`), engine/session management (`session.py`)
+  - `app/models/` — 8 SQLAlchemy tables (portable types for PostgreSQL & SQLite tests)
+  - `app/schemas/` — Request/response Pydantic contracts aligned with Member 1
+  - `app/api/deps.py` — JWT verification, `user_sessions` revocation check, role guard, guest session tracking
+  - `app/api/routes/` — `auth`, `documents`, `chat`, `student`, `research`
+  - `app/services/` — `auth_service.py`, `document_service.py`, `ai_interface.py` (Member 3 boundary)
 
-## Data & API Flow
+## Database Schema (`0001_initial_schema`)
+1. `researchers` — Account details, unique `email`, bcrypt `password_hash`, `role`, `is_active`
+2. `user_sessions` — JWT revocation (`token_jti`, `is_revoked`, `revoked_at`) and Student `guest_session_id`
+3. `documents` — Unique ID, ownership FK/guest ID, `mode`, safe `stored_filename`, metadata, deferred AI fields (`summary`, `authors`, `methodology`, `findings`, `limitations`)
+4. `chat_sessions` — Conversation threads owned by researcher or student guest
+5. `chat_messages` — Ordered messages (`role`, `content`, JSON `citations`, `is_mock`)
+6. `quizzes` — Generated quiz metadata & referenced `document_ids`
+7. `quiz_questions` — Options (JSON), `correct_option_id`, `explanation`, `order_index`
+8. `quiz_results` — Submitted answers (JSON), `score`, `total`, `percentage`, `weak_topics`
+
+## Request Flow
 ```text
-Page / Component
+Frontend / Client
       │
       ▼
-src/services/api.ts  (single public facade)
+FastAPI Routes (validation + auth/guest deps)
       │
-      ├── VITE_USE_MOCK_API !== "false" ──▶ src/services/mockAdapter.ts + src/data/mockData.ts
+      ├── Implemented (Phase 2): auth_service, document_service, DB chat history, quiz grading
       │
-      └── VITE_USE_MOCK_API === "false" ──▶ src/services/apiClient.ts ──▶ FastAPI (VITE_API_BASE_URL)
+      └── Deferred (Phase 3): ai_interface.py ──▶ HTTP 501 (Member 3 plugs in RAG/LLM)
 ```
-
-All endpoint paths live strictly in `src/config/apiConfig.ts`. Shared TypeScript interfaces live in `src/types/index.ts`.
-
-## Reusable Components
-- **UI Primitives (`src/components/ui/`):** `Alert`, `Card`, `StatCard`, `DataTable`, `FormField`, `Spinner`
-- **Layout (`src/components/layout/`):** `Navbar`, `BrandLogo`, responsive `Sidebar` (desktop dock + mobile drawer)
-- **Chat (`src/components/chat/`):** `ChatInterface`, `MessageBubble`
-- **Documents (`src/components/documents/`):** `FileUpload` (drag-and-drop + size guard), `DocumentCard`
-
-## Visual System
-- White background (`#ffffff`), dark slate text (`#0f172a`), subtle slate borders (`#e2e8f0`)
-- Student Mode accent: Blue (`#2563eb`)
-- Researcher Mode accent: Purple (`#7c3aed`)
-- Mock state indicator: Amber badges/alerts (`#fef3c7` / `#92400e`)

@@ -8,6 +8,16 @@ frontend/dist/
 build/
 *.tsbuildinfo
 
+# Python / Backend
+__pycache__/
+*.py[cod]
+.venv/
+backend/.venv/
+backend/uploads/
+backend/*.db
+backend/*.sqlite3
+.pytest_cache/
+
 # Environment variables & secrets
 .env
 .env.*
@@ -15,6 +25,9 @@ build/
 frontend/.env
 frontend/.env.*
 !frontend/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 # Logs
 *.log

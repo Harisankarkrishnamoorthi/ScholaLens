@@ -5,6 +5,8 @@ Base URL: `VITE_API_BASE_URL` (default: `http://localhost:8000`)
 All endpoints are configured centrally in `frontend/src/config/apiConfig.ts`.
 When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <token>` if present in `localStorage` (`scholalens_demo_token`).
 
+> **Student Mode Guest Header:** Pass `X-Guest-Session-Id: <id>` on student requests to isolate guest sessions, documents, chats, and quiz attempts (defaults to `guest-default` if omitted).
+
 ---
 
 ## 1. Researcher Registration
@@ -23,10 +25,12 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 }
 ```
 
-**Response (200/201 JSON):**
+**Response (201 JSON):**
 ```json
 {
   "token": "jwt-token",
+  "tokenType": "bearer",
+  "expiresAt": "2026-12-30T11:00:00Z",
   "user": {
     "id": "res-123",
     "fullName": "Dr. Ananya Rao",
@@ -34,10 +38,11 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
     "institutionName": "State Institute of Technology",
     "department": "Computer Science",
     "researchArea": "Natural Language Processing",
+    "role": "researcher",
     "createdAt": "2026-12-30T10:00:00Z"
   },
   "isMock": false,
-  "message": "Registration successful"
+  "message": "Researcher registration successful."
 }
 ```
 
@@ -58,14 +63,20 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 
 ---
 
-## 3. Upload Document
+## 3. Researcher Logout & Profile
+- `POST /api/auth/researcher/logout` (requires `Authorization: Bearer <token>`) → revokes JWT `jti` in `user_sessions` and returns `{ "message": "Logged out successfully. Token revoked." }`.
+- `GET /api/auth/researcher/me` (requires `Authorization: Bearer <token>`) → returns `ResearcherProfileResponse`.
+
+---
+
+## 4. Upload Document
 `POST /api/documents/upload` (`multipart/form-data`)
 
 **Form Fields:**
-- `file`: binary file (`.pdf`, `.docx`, `.doc`, `.txt`, `.pptx`, `.md`)
-- `mode`: `"student"` | `"researcher"`
+- `file`: binary file (`.pdf`, `.docx`, `.txt`, max 20 MB, MIME & magic-byte validated)
+- `mode`: `"student"` | `"researcher"` (`researcher` requires Bearer JWT)
 
-**Response (200/201 JSON):** `DocumentItem`
+**Response (201 JSON):** `DocumentItem`
 ```json
 {
   "id": "doc-123",
@@ -74,31 +85,32 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
   "fileType": "PDF",
   "mode": "researcher",
   "uploadedAt": "2026-12-30T10:00:00Z",
-  "pageCount": 14,
-  "status": "indexed",
-  "summary": "Extracted summary...",
-  "authors": "Optional (researcher mode)",
-  "year": 2025,
-  "venue": "Optional",
-  "methodology": "Optional",
-  "findings": "Optional",
-  "limitations": "Optional"
+  "pageCount": 0,
+  "status": "processing",
+  "summary": null,
+  "authors": null,
+  "year": null,
+  "venue": null,
+  "methodology": null,
+  "findings": null,
+  "limitations": null
 }
 ```
 
 ---
 
-## 4. List Documents
-`GET /api/documents?mode=student|researcher`
-
-**Response (200 JSON):** `DocumentItem[]`
+## 5. List & Delete Documents
+- `GET /api/documents?mode=student|researcher` → `DocumentItem[]` (ownership-filtered)
+- `DELETE /api/documents/{document_id}` → `{ "id": "doc-123", "deleted": true, "message": "..." }` (ownership verified; removes file from disk and DB row)
 
 ---
 
-## 5. Multi-Document Chat
-`POST /api/chat`
+## 6. Multi-Document Chat & Sessions
+- `GET /api/chat/sessions?mode=student|researcher` → `ChatSession[]` (ownership-filtered)
+- `GET /api/chat/sessions/{session_id}/messages` → `ChatMessage[]` (ownership-filtered)
+- `POST /api/chat` → persists user message and calls `ai_interface.generate_chat_reply(...)` (**returns HTTP `501` until Phase 3**)
 
-**Request (JSON):**
+**Request (`POST /api/chat`):**
 ```json
 {
   "sessionId": "sess-123",
@@ -108,7 +120,7 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 }
 ```
 
-**Response (200 JSON):**
+**Expected Phase 3 Response (200 JSON):**
 ```json
 {
   "sessionId": "sess-123",
@@ -126,26 +138,8 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 
 ---
 
-## 6. List Chat Sessions
-`GET /api/chat/sessions?mode=student|researcher`
-
-**Response (200 JSON):** `ChatSession[]`
-```json
-[
-  {
-    "id": "sess-123",
-    "title": "Backpropagation Basics",
-    "mode": "student",
-    "updatedAt": "2026-12-30T09:10:00Z",
-    "messages": []
-  }
-]
-```
-
----
-
 ## 7. Generate Student MCQ Quiz
-`POST /api/student/quizzes/generate`
+`POST /api/student/quizzes/generate` (**returns HTTP `501` until Phase 3**)
 
 **Request (JSON):**
 ```json
@@ -156,7 +150,7 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 }
 ```
 
-**Response (200 JSON):**
+**Expected Phase 3 Response (200 JSON):**
 ```json
 {
   "quizId": "quiz-123",
@@ -181,7 +175,7 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 ---
 
 ## 8. Submit Student MCQ Quiz
-`POST /api/student/quizzes/submit`
+`POST /api/student/quizzes/submit` (**Live — DB grading**)
 
 **Request (JSON):**
 ```json
@@ -215,63 +209,45 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 ---
 
 ## 9. Compare Research Papers
-`POST /api/research/compare`
+`POST /api/research/compare` (Researcher JWT + document ownership check → **returns HTTP `501` until Phase 3**)
 
-**Request (JSON):**
-```json
-{
-  "documentIds": ["doc-res-1", "doc-res-2"]
-}
-```
+**Request (JSON):** `{ "documentIds": ["doc-res-1", "doc-res-2"] }`
 
-**Response (200 JSON):**
-```json
-{
-  "methodologyComparison": "Narrative comparison...",
-  "findingsComparison": "Narrative comparison...",
-  "limitationsAnalysis": "Narrative analysis...",
-  "literatureSurvey": [
-    {
-      "documentId": "doc-res-1",
-      "title": "Paper Title",
-      "authors": "A. Patel et al.",
-      "year": 2025,
-      "methodology": "...",
-      "datasetOrSample": "...",
-      "keyFindings": "...",
-      "limitations": "..."
-    }
-  ],
-  "isMock": false
-}
-```
+**Expected Phase 3 Response (200 JSON):** `methodologyComparison`, `findingsComparison`, `limitationsAnalysis`, `literatureSurvey[]`, `isMock`.
 
 ---
 
 ## 10. Analyze Research Gaps
-`POST /api/research/gaps`
+`POST /api/research/gaps` (Researcher JWT + document ownership check → **returns HTTP `501` until Phase 3**)
 
-**Request (JSON):**
-```json
-{
-  "documentIds": ["doc-res-1", "doc-res-2"]
-}
-```
+**Request (JSON):** `{ "documentIds": ["doc-res-1", "doc-res-2"] }`
 
-**Response (200 JSON):**
-```json
-{
-  "summary": "Overview of candidate research gaps...",
-  "gaps": [
-    {
-      "id": "gap-1",
-      "title": "Gap title",
-      "category": "Methodological",
-      "evidence": "Observed limitation across papers...",
-      "opportunity": "Suggested research direction...",
-      "severity": "high"
-    }
-  ],
-  "isMock": false
-}
-```
+**Expected Phase 3 Response (200 JSON):** `summary`, `gaps[]`, `isMock`.
+
+---
+
+## 11. Health & Docs
+- `GET /health` → `{ "status": "ok", "service": "ScholaLens API", "version": "0.2.0", "database": "connected" }`
+- `GET /docs` → Swagger UI
+- `GET /openapi.json` → OpenAPI 3 schema
+
+---
+
+## Phase 2 Status Summary
+| Endpoint | Status | Notes |
+| :--- | :--- | :--- |
+| `GET /health`, `/docs`, `/openapi.json` | Live | DB ping + Swagger UI |
+| `POST /api/auth/researcher/register` | Live | bcrypt hash + JWT + `user_sessions` |
+| `POST /api/auth/researcher/login` | Live | bcrypt verify + JWT |
+| `POST /api/auth/researcher/logout` | Live | Revokes JWT `jti` in DB |
+| `GET /api/auth/researcher/me` | Live | Protected researcher route |
+| `POST /api/documents/upload` | Live | PDF/DOCX/TXT, size + signature checks |
+| `GET /api/documents` | Live | Ownership-filtered listing |
+| `DELETE /api/documents/{document_id}` | Live | Ownership-checked DB + disk delete |
+| `GET /api/chat/sessions` | Live | Ownership-filtered DB sessions |
+| `GET /api/chat/sessions/{session_id}/messages` | Live | Ownership-checked DB messages |
+| `POST /api/chat` | Persists user msg → `501` | AI reply pending Member 3 |
+| `POST /api/student/quizzes/generate` | `501 Not Implemented` | AI quiz generation pending Member 3 |
+| `POST /api/student/quizzes/submit` | Live | Real DB quiz grading & storage |
+| `POST /api/research/compare` | Auth + ownership → `501` | Pending Member 3 |
+| `POST /api/research/gaps` | Auth + ownership → `501` | Pending Member 3 |

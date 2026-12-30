@@ -1,6 +1,7 @@
 import { Send, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
+import { API_CONFIG } from '../../config/apiConfig';
 import type { ChatMessage, DocumentItem } from '../../types';
 import { Spinner } from '../ui/Spinner';
 import { MessageBubble } from './MessageBubble';
@@ -73,8 +74,14 @@ export function ChatInterface({
             <h2 className="text-base font-semibold text-slate-900">{title}</h2>
             <p className="text-xs text-slate-500">{subtitle}</p>
           </div>
-          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">
-            Simulated AI Replies
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ${
+              API_CONFIG.useMockApi
+                ? 'bg-amber-50 text-amber-700 ring-amber-200'
+                : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+            }`}
+          >
+            {API_CONFIG.useMockApi ? 'Simulated AI Replies' : 'Grounded RAG API'}
           </span>
         </div>
 
@@ -115,7 +122,9 @@ export function ChatInterface({
             </div>
             <h3 className="text-base font-semibold text-slate-900">Start a new conversation</h3>
             <p className="mt-1 max-w-md text-sm text-slate-500">
-              Select documents above and ask a question. Phase 1 returns clearly labeled mock responses.
+              {API_CONFIG.useMockApi
+                ? 'Select documents above and ask a question. Phase 1 returns clearly labeled mock responses.'
+                : 'Select uploaded documents above and ask a question grounded in your files with citations.'}
             </p>
             <div className="mt-5 flex max-w-xl flex-wrap justify-center gap-2">
               {quickPrompts.map((prompt) => (
@@ -136,7 +145,10 @@ export function ChatInterface({
 
         {isLoading && (
           <div className="pl-11">
-            <Spinner size="sm" label="Generating mock response..." />
+            <Spinner
+              size="sm"
+              label={API_CONFIG.useMockApi ? 'Generating mock response...' : 'Searching documents...'}
+            />
           </div>
         )}
         <div ref={endRef} />

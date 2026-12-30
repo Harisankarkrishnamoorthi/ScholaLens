@@ -29,9 +29,22 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # File uploads
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = 20
     ALLOWED_EXTENSIONS: str = ".pdf,.docx,.txt"
+
+    # AI / RAG engine configuration (Phase 3)
+    VECTOR_STORE_DIR: str = "vector_store"
+    EMBEDDING_PROVIDER: str = "auto"  # auto | sentence_transformers | hashing
+    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    LLM_PROVIDER: str = "none"  # none | openai | gemini | ollama
+    LLM_MODEL: str = ""
+    LLM_API_KEY: str = ""
+    LLM_BASE_URL: str = ""
+    CHUNK_SIZE: int = 900
+    CHUNK_OVERLAP: int = 150
+    RAG_TOP_K: int = 5
 
     @property
     def cors_origins_list(self) -> list[str]:

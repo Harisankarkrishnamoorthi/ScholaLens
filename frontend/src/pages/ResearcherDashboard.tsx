@@ -72,10 +72,22 @@ export function ResearcherDashboard() {
         if (!active) return;
         setDocuments(docs);
         setSelectedDocIds(docs.map((d) => d.id));
-        setSessions(chatSessions);
         setComparison(comp);
         setGapAnalysis(gaps);
-        if (chatSessions.length > 0) setActiveSessionId(chatSessions[0].id);
+        if (chatSessions.length > 0) {
+          setSessions(chatSessions);
+          setActiveSessionId(chatSessions[0].id);
+        } else {
+          const starter: ChatSession = {
+            id: `sess-res-${Date.now()}`,
+            title: 'New Research Thread',
+            mode: 'researcher',
+            updatedAt: new Date().toISOString(),
+            messages: [],
+          };
+          setSessions([starter]);
+          setActiveSessionId(starter.id);
+        }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load dashboard.');
       } finally {
@@ -187,9 +199,14 @@ export function ResearcherDashboard() {
     await refreshAnalysis(nextSelected);
   };
 
-  const handleRemoveDoc = (docId: string) => {
-    setDocuments((prev) => prev.filter((d) => d.id !== docId));
-    setSelectedDocIds((prev) => prev.filter((id) => id !== docId));
+  const handleRemoveDoc = async (docId: string) => {
+    try {
+      await api.deleteDocument(docId);
+      setDocuments((prev) => prev.filter((d) => d.id !== docId));
+      setSelectedDocIds((prev) => prev.filter((id) => id !== docId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete paper.');
+    }
   };
 
   const navItems: SidebarNavItem[] = [
@@ -342,7 +359,7 @@ export function ResearcherDashboard() {
                         accent="purple"
                         selected={selectedDocIds.includes(doc.id)}
                         onSelect={() => handleToggleDoc(doc.id)}
-                        onRemove={() => handleRemoveDoc(doc.id)}
+                        onRemove={() => void handleRemoveDoc(doc.id)}
                       />
                     ))}
                   </div>

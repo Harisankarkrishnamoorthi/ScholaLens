@@ -1,0 +1,18 @@
+"""
+AI engine dependencies for Phase 3.
+
+Installed in backend/.venv by default:
+- pypdf, python-docx: text extraction (PDF/DOCX/TXT)
+- numpy, scikit-learn: vector math & deterministic local fallback embeddings
+- faiss-cpu: local vector similarity index
+- rank-bm25: optional lexical reranking
+
+Optional heavy semantic embedding package (install when disk/GPU permits):
+- sentence-transformers>=3.0.0  (auto-detected by ai_engine/embeddings.py)
+"""
+pypdf>=5.0.0
+python-docx>=1.1.2
+numpy>=2.0.0
+scikit-learn>=1.5.0
+rank-bm25>=0.2.2
+faiss-cpu>=1.9.0

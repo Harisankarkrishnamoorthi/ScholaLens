@@ -41,13 +41,13 @@ export interface DocumentItem {
   uploadedAt: string;
   pageCount: number;
   status: 'indexed' | 'processing' | 'failed';
-  summary: string;
-  authors?: string;
-  year?: number;
-  venue?: string;
-  methodology?: string;
-  findings?: string;
-  limitations?: string;
+  summary: string | null;
+  authors?: string | null;
+  year?: number | null;
+  venue?: string | null;
+  methodology?: string | null;
+  findings?: string | null;
+  limitations?: string | null;
 }
 
 export interface ChatMessage {

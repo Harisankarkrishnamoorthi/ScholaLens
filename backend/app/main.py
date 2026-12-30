@@ -16,9 +16,9 @@ app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description=(
-        "Backend & Database API for ScholaLens (Phase 2). "
-        "Auth, sessions, document management, and quiz grading are live. "
-        "AI/RAG-dependent routes return HTTP 501 until Member 3 integrates Phase 3."
+        "Full-stack API for ScholaLens (Phase 3). "
+        "Auth, sessions, document ingestion/RAG indexing, multi-document chat, "
+        "MCQ quiz generation & grading, and research comparison/gap assistance are live."
     ),
     docs_url="/docs",
     redoc_url="/redoc",

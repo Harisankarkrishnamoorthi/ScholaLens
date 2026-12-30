@@ -40,8 +40,7 @@ def _verify_researcher_documents(
 @router.post(
     "/compare",
     response_model=ResearchCompareResponse,
-    summary="Compare methodologies, findings, and limitations (AI delegated to Member 3)",
-    responses={501: {"description": "Cross-paper AI comparison pipeline pending Phase 3."}},
+    summary="Compare methodologies, findings, and limitations across uploaded papers",
 )
 def compare_papers(
     payload: ResearchCompareRequest,
@@ -49,14 +48,17 @@ def compare_papers(
     db: Annotated[Session, Depends(get_db)],
 ) -> ResearchCompareResponse:
     _verify_researcher_documents(db, researcher, payload.documentIds)
-    return ai_interface.compare_research_papers(document_ids=payload.documentIds)
+    return ai_interface.compare_research_papers(
+        db=db,
+        researcher_id=researcher.id,
+        document_ids=payload.documentIds,
+    )
 
 
 @router.post(
     "/gaps",
     response_model=ResearchGapsResponse,
-    summary="Identify candidate research gaps (AI delegated to Member 3)",
-    responses={501: {"description": "AI research gap pipeline pending Phase 3."}},
+    summary="Suggest potential research gaps supported by uploaded paper limitations",
 )
 def research_gaps(
     payload: ResearchGapsRequest,
@@ -64,4 +66,8 @@ def research_gaps(
     db: Annotated[Session, Depends(get_db)],
 ) -> ResearchGapsResponse:
     _verify_researcher_documents(db, researcher, payload.documentIds)
-    return ai_interface.analyze_research_gaps(document_ids=payload.documentIds)
+    return ai_interface.analyze_research_gaps(
+        db=db,
+        researcher_id=researcher.id,
+        document_ids=payload.documentIds,
+    )

@@ -233,7 +233,7 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 
 ---
 
-## Phase 2 Status Summary
+## Phase 3 Status Summary
 | Endpoint | Status | Notes |
 | :--- | :--- | :--- |
 | `GET /health`, `/docs`, `/openapi.json` | Live | DB ping + Swagger UI |
@@ -241,13 +241,13 @@ When `VITE_USE_MOCK_API=false`, the frontend attaches `Authorization: Bearer <to
 | `POST /api/auth/researcher/login` | Live | bcrypt verify + JWT |
 | `POST /api/auth/researcher/logout` | Live | Revokes JWT `jti` in DB |
 | `GET /api/auth/researcher/me` | Live | Protected researcher route |
-| `POST /api/documents/upload` | Live | PDF/DOCX/TXT, size + signature checks |
+| `POST /api/documents/upload` | Live | Validates PDF/DOCX/TXT, runs extraction/chunking/FAISS indexing & summary/metadata |
 | `GET /api/documents` | Live | Ownership-filtered listing |
-| `DELETE /api/documents/{document_id}` | Live | Ownership-checked DB + disk delete |
+| `DELETE /api/documents/{document_id}` | Live | Ownership-verified DB + disk + vector deletion |
 | `GET /api/chat/sessions` | Live | Ownership-filtered DB sessions |
 | `GET /api/chat/sessions/{session_id}/messages` | Live | Ownership-checked DB messages |
-| `POST /api/chat` | Persists user msg → `501` | AI reply pending Member 3 |
-| `POST /api/student/quizzes/generate` | `501 Not Implemented` | AI quiz generation pending Member 3 |
-| `POST /api/student/quizzes/submit` | Live | Real DB quiz grading & storage |
-| `POST /api/research/compare` | Auth + ownership → `501` | Pending Member 3 |
-| `POST /api/research/gaps` | Auth + ownership → `501` | Pending Member 3 |
+| `POST /api/chat` | Live | Grounded RAG answer + verified citations (or honest insufficient-evidence reply); persists both messages |
+| `POST /api/student/quizzes/generate` | Live | LLM or extractive MCQs persisted in DB |
+| `POST /api/student/quizzes/submit` | Live | Real DB quiz grading & `weakTopics` calculation |
+| `POST /api/research/compare` | Live | Auth + ownership check; comparison & literature survey table |
+| `POST /api/research/gaps` | Live | Auth + ownership check; potential evidence-backed gaps |

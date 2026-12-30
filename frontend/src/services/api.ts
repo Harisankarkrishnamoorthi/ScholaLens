@@ -48,6 +48,16 @@ export const api = {
     return httpRequest<DocumentItem[]>(`${API_CONFIG.endpoints.listDocuments}${query}`);
   },
 
+  deleteDocument(documentId: string): Promise<{ id: string; deleted: boolean; message: string }> {
+    if (API_CONFIG.useMockApi) {
+      return Promise.resolve({ id: documentId, deleted: true, message: 'Removed locally.' });
+    }
+    return httpRequest<{ id: string; deleted: boolean; message: string }>(
+      `${API_CONFIG.endpoints.listDocuments}/${encodeURIComponent(documentId)}`,
+      { method: 'DELETE' }
+    );
+  },
+
   uploadDocument(file: File, mode: UserMode): Promise<DocumentItem> {
     if (API_CONFIG.useMockApi) return mockAdapter.uploadDocument(file, mode);
     const formData = new FormData();

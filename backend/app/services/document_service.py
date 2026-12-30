@@ -8,6 +8,11 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models.document import Document
 from app.schemas.document import DocumentItemResponse, UserMode
+from app.services.ai_interface import (
+    delete_document_vectors,
+    ingest_document,
+    make_owner_key,
+)
 
 # Basic magic-byte checks for uploaded formats (defense in depth alongside extension validation).
 EXPECTED_MIME_TYPES: dict[str, set[str]] = {
@@ -131,6 +136,14 @@ async def save_uploaded_document(
     db.commit()
     db.refresh(doc)
 
+    # Trigger text extraction, chunking, embedding, and metadata extraction (Phase 3).
+    owner_key = make_owner_key(
+        mode=mode,
+        researcher_id=researcher_id,
+        guest_session_id=guest_session_id,
+    )
+    ingest_document(db, doc, owner_key=owner_key)
+
     return to_document_response(doc)
 
 
@@ -183,6 +196,7 @@ def delete_document_for_owner(
     if file_path.exists():
         file_path.unlink(missing_ok=True)
 
+    delete_document_vectors(doc.id)
     db.delete(doc)
     db.commit()
     return doc

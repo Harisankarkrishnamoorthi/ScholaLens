@@ -69,9 +69,19 @@ export function StudentDashboard() {
         if (!active) return;
         setDocuments(docs);
         setSelectedDocIds(docs.slice(0, 2).map((d) => d.id));
-        setSessions(chatSessions);
         if (chatSessions.length > 0) {
+          setSessions(chatSessions);
           setActiveSessionId(chatSessions[0].id);
+        } else {
+          const starter: ChatSession = {
+            id: `sess-stu-${Date.now()}`,
+            title: 'New Study Session',
+            mode: 'student',
+            updatedAt: new Date().toISOString(),
+            messages: [],
+          };
+          setSessions([starter]);
+          setActiveSessionId(starter.id);
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load workspace.');
@@ -155,9 +165,14 @@ export function StudentDashboard() {
     setSelectedDocIds((prev) => [newDoc.id, ...prev]);
   };
 
-  const handleRemoveDoc = (docId: string) => {
-    setDocuments((prev) => prev.filter((d) => d.id !== docId));
-    setSelectedDocIds((prev) => prev.filter((id) => id !== docId));
+  const handleRemoveDoc = async (docId: string) => {
+    try {
+      await api.deleteDocument(docId);
+      setDocuments((prev) => prev.filter((d) => d.id !== docId));
+      setSelectedDocIds((prev) => prev.filter((id) => id !== docId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete document.');
+    }
   };
 
   const handleGenerateQuiz = async () => {
@@ -322,7 +337,7 @@ export function StudentDashboard() {
                           accent="blue"
                           selected={selectedDocIds.includes(doc.id)}
                           onSelect={() => handleToggleDoc(doc.id)}
-                          onRemove={() => handleRemoveDoc(doc.id)}
+                          onRemove={() => void handleRemoveDoc(doc.id)}
                         />
                       ))}
                     </div>
@@ -363,7 +378,9 @@ export function StudentDashboard() {
                             </div>
                           </div>
                         </div>
-                        <p className="mt-3 text-sm leading-relaxed text-slate-700">{doc.summary}</p>
+                        <p className="mt-3 text-sm leading-relaxed text-slate-700">
+                    {doc.summary || 'No summary extracted yet.'}
+                  </p>
                         <button
                           type="button"
                           onClick={() => {

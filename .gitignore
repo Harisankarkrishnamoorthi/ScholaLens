@@ -14,6 +14,8 @@ __pycache__/
 .venv/
 backend/.venv/
 backend/uploads/
+backend/vector_store/
+vector_store/
 backend/*.db
 backend/*.sqlite3
 .pytest_cache/

@@ -10,6 +10,16 @@ export class ApiError extends Error {
   }
 }
 
+function getOrCreateGuestSessionId(): string {
+  const key = 'scholalens_guest_session_id';
+  let existing = localStorage.getItem(key);
+  if (!existing) {
+    existing = `guest-${Math.random().toString(36).slice(2, 12)}`;
+    localStorage.setItem(key, existing);
+  }
+  return existing;
+}
+
 export async function httpRequest<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -25,6 +35,7 @@ export async function httpRequest<T>(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
+  headers.set('X-Guest-Session-Id', getOrCreateGuestSessionId());
 
   try {
     const response = await fetch(buildApiUrl(endpoint), {

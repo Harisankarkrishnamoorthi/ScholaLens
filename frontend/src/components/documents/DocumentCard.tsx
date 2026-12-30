@@ -56,14 +56,26 @@ export function DocumentCard({
           </div>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
+        <span
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${
+            document.status === 'indexed'
+              ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+              : document.status === 'failed'
+                ? 'bg-red-50 text-red-700 ring-red-200'
+                : 'bg-amber-50 text-amber-700 ring-amber-200'
+          }`}
+        >
           <CheckCircle2 className="h-3 w-3" />
-          {document.status === 'indexed' ? 'Ready (Mock)' : document.status}
+          {document.status === 'indexed'
+            ? 'Indexed'
+            : document.status === 'failed'
+              ? 'Extraction Failed'
+              : 'Processing'}
         </span>
       </div>
 
       <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">
-        {document.summary}
+        {document.summary || 'No summary extracted yet.'}
       </p>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">

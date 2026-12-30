@@ -158,10 +158,16 @@ def send_chat(
     )
     db.commit()
 
-    # Phase 2 stops here — Member 3 plugs in real RAG generation (no fake AI reply).
+    owner_key = ai_interface.make_owner_key(
+        mode=payload.mode,
+        researcher_id=researcher.id if payload.mode == "researcher" and researcher else None,
+        guest_session_id=guest_session_id if payload.mode == "student" else None,
+    )
     return ai_interface.generate_chat_reply(
+        db=db,
         session_id=session_obj.id,
         mode=payload.mode,
         message=payload.message,
+        owner_key=owner_key,
         document_ids=payload.documentIds,
     )

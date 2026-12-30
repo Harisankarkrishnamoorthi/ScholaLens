@@ -21,14 +21,16 @@ router = APIRouter(prefix="/api/student/quizzes", tags=["Student Quizzes"])
 @router.post(
     "/generate",
     response_model=QuizGenerateResponse,
-    summary="Generate MCQ quiz from study materials (AI delegated to Member 3)",
-    responses={501: {"description": "AI quiz generation pipeline pending Phase 3 integration."}},
+    summary="Generate MCQ quiz from indexed study materials",
 )
 def generate_student_quiz(
     payload: QuizGenerateRequest,
-    _guest_session_id: Annotated[str, Depends(get_student_guest_session_id)],
+    db: Annotated[Session, Depends(get_db)],
+    guest_session_id: Annotated[str, Depends(get_student_guest_session_id)],
 ) -> QuizGenerateResponse:
     return ai_interface.generate_quiz(
+        db=db,
+        guest_session_id=guest_session_id,
         document_ids=payload.documentIds,
         difficulty=payload.difficulty,
         question_count=payload.questionCount,
